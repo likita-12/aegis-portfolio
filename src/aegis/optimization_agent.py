@@ -3,7 +3,12 @@ import numpy as np
 import pandas as pd
 
 from aegis.models import ClientProfile, Asset, RiskLevel
-from aegis.config import TRADING_DAYS_PER_YEAR
+
+from aegis.config import (
+    TRADING_DAYS_PER_YEAR,
+    MAX_SINGLE_ASSET_EXPOSURE,
+    MAX_PORTFOLIO_EQUITY
+)
 
 
 class PortfolioOptimizationAgent:
@@ -14,7 +19,7 @@ class PortfolioOptimizationAgent:
     1. Estimates annual expected returns.
     2. Calculates annualized covariance.
     3. Uses client-specific risk aversion.
-    4. Applies allocation constraints.
+    4. Applies client and global allocation constraints.
     5. Returns optimized weights without executing trades.
     """
 
@@ -60,7 +65,9 @@ class PortfolioOptimizationAgent:
         for asset_id, asset in asset_map.items():
 
             if not isinstance(asset, Asset):
-                raise ValueError(f"Invalid asset information: {asset_id}")
+                raise ValueError(
+                    f"Invalid asset information: {asset_id}"
+                )
 
             if asset.asset_type.lower() == "equity":
                 pass
@@ -74,23 +81,34 @@ class PortfolioOptimizationAgent:
         equity_mask
     ):
         """
-        Projects weights into the client's feasible allocation region.
+        Projects weights into the feasible allocation region
+        defined by both client and global investment policies.
         """
 
         weights = np.maximum(weights, 0.0)
 
-        # Enforce individual asset allocation limits.
-        weights = np.minimum(
-            weights,
-            client.max_single_asset_allocation
+        # Apply the stricter single-asset allocation limit.
+        max_single_asset = min(
+            client.max_single_asset_allocation,
+            MAX_SINGLE_ASSET_EXPOSURE
         )
 
-        # Enforce maximum equity allocation.
+        weights = np.minimum(
+            weights,
+            max_single_asset
+        )
+
+        # Apply the stricter equity allocation limit.
+        max_equity = min(
+            client.max_equity_allocation,
+            MAX_PORTFOLIO_EQUITY
+        )
+
         equity_total = weights[equity_mask].sum()
 
-        if equity_total > client.max_equity_allocation:
+        if equity_total > max_equity:
             weights[equity_mask] *= (
-                client.max_equity_allocation / equity_total
+                max_equity / equity_total
             )
 
         # Total invested capital cannot exceed 100%.

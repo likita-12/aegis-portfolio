@@ -21,15 +21,22 @@ class ComplianceAgent:
 
     Checks:
     1. Client and portfolio ownership
-    2. Valid trade actions
-    3. Valid assets and market prices
-    4. Finite and positive financial values
+    2. Valid trade actions and assets
+    3. Valid financial values
+    4. Available cash and holdings
     5. Global single-asset exposure limit
     6. Global equity exposure limit
     7. Client-specific allocation limits
 
-    This agent does not execute trades or modify portfolios.
+    This agent never executes trades or modifies portfolios.
     """
+
+    @staticmethod
+    def _is_finite(value):
+        try:
+            return math.isfinite(float(value))
+        except (TypeError, ValueError, OverflowError):
+            return False
 
     def evaluate_compliance(
         self,
@@ -41,7 +48,7 @@ class ComplianceAgent:
 
         reasons = []
 
-        # 1. Validate client and portfolio ownership.
+        # 1. Verify ownership.
         if portfolio.client_id != client.client_id:
             return {
                 "approved": False,
@@ -58,7 +65,7 @@ class ComplianceAgent:
 
         # 2. Validate portfolio cash.
         if (
-            not math.isfinite(portfolio.cash_balance)
+            not self._is_finite(portfolio.cash_balance)
             or portfolio.cash_balance < 0
         ):
             return {
@@ -66,54 +73,93 @@ class ComplianceAgent:
                 "reasons": ["Invalid portfolio cash balance."]
             }
 
-        # 3. Validate configured policy limits.
-        if (
-            not math.isfinite(MAX_PORTFOLIO_EQUITY)
-            or not 0 <= MAX_PORTFOLIO_EQUITY <= 1
-        ):
+        # 3. Validate global and client policy limits.
+        policy_limits = [
+            ("Global equity limit", MAX_PORTFOLIO_EQUITY),
+            ("Global single-asset limit", MAX_SINGLE_ASSET_EXPOSURE),
+            ("Client equity limit", client.max_equity_allocation),
+            (
+                "Client single-asset limit",
+                client.max_single_asset_allocation
+            )
+        ]
+
+        for label, limit in policy_limits:
+            if (
+                not self._is_finite(limit)
+                or not 0 <= limit <= 1
+            ):
+                reasons.append(f"Invalid {label}.")
+
+        if reasons:
             return {
                 "approved": False,
-                "reasons": ["Invalid global equity policy limit."]
+                "reasons": reasons
             }
 
-        if (
-            not math.isfinite(MAX_SINGLE_ASSET_EXPOSURE)
-            or not 0 <= MAX_SINGLE_ASSET_EXPOSURE <= 1
-        ):
-            return {
-                "approved": False,
-                "reasons": ["Invalid global asset exposure limit."]
-            }
+        max_single_asset = min(
+            float(client.max_single_asset_allocation),
+            float(MAX_SINGLE_ASSET_EXPOSURE)
+        )
 
-        # 4. Copy existing holdings.
+        max_equity = min(
+            float(client.max_equity_allocation),
+            float(MAX_PORTFOLIO_EQUITY)
+        )
+
+        # 4. Validate existing holdings.
         projected_holdings = {}
 
         for holding in portfolio.holdings:
 
-            if holding.asset_id in projected_holdings:
+            asset_id = holding.asset_id
+
+            if asset_id in projected_holdings:
                 reasons.append(
-                    f"Duplicate holding detected: {holding.asset_id}."
+                    f"Duplicate holding detected: {asset_id}."
                 )
                 continue
 
             if (
-                not math.isfinite(holding.quantity)
+                not self._is_finite(holding.quantity)
                 or holding.quantity < 0
-                or not math.isfinite(holding.average_purchase_price)
+                or not self._is_finite(
+                    holding.average_purchase_price
+                )
                 or holding.average_purchase_price <= 0
             ):
                 reasons.append(
-                    f"Invalid existing holding: {holding.asset_id}."
+                    f"Invalid existing holding: {asset_id}."
                 )
                 continue
 
-            if holding.asset_id not in assets:
+            if asset_id not in assets:
                 reasons.append(
-                    f"Missing asset data for holding {holding.asset_id}."
+                    f"Missing asset data for holding {asset_id}."
                 )
                 continue
 
-            projected_holdings[holding.asset_id] = float(
+            asset = assets[asset_id]
+
+            if (
+                not self._is_finite(asset.current_price)
+                or asset.current_price <= 0
+            ):
+                reasons.append(
+                    f"Invalid market price for holding {asset_id}."
+                )
+                continue
+
+            if (
+                not isinstance(asset.asset_type, str)
+                or not asset.asset_type.strip()
+            ):
+                reasons.append(
+                    f"Invalid asset type for holding {asset_id}."
+                )
+                continue
+
+            projected_holdings[asset_id] = float(
                 holding.quantity
             )
 
@@ -147,8 +193,8 @@ class ComplianceAgent:
                 continue
 
             if (
-                not math.isfinite(trade.quantity)
-                or not math.isfinite(trade.proposed_price)
+                not self._is_finite(trade.quantity)
+                or not self._is_finite(trade.proposed_price)
                 or trade.quantity <= 0
                 or trade.proposed_price <= 0
             ):
@@ -160,7 +206,7 @@ class ComplianceAgent:
             asset = assets[trade.asset_id]
 
             if (
-                not math.isfinite(asset.current_price)
+                not self._is_finite(asset.current_price)
                 or asset.current_price <= 0
             ):
                 reasons.append(
@@ -168,65 +214,85 @@ class ComplianceAgent:
                 )
                 continue
 
-            if not isinstance(asset.asset_type, str):
+            if (
+                not isinstance(asset.asset_type, str)
+                or not asset.asset_type.strip()
+            ):
                 reasons.append(
                     f"Invalid asset type for {trade.asset_id}."
                 )
                 continue
 
-            trade_value = (
-                float(trade.quantity) *
-                float(trade.proposed_price)
-            )
+            quantity = float(trade.quantity)
+            price = float(trade.proposed_price)
 
-            if not math.isfinite(trade_value) or trade_value <= 0:
+            trade_value = quantity * price
+
+            if (
+                not math.isfinite(trade_value)
+                or trade_value <= 0
+            ):
                 reasons.append(
                     f"Invalid trade value for {trade.asset_id}."
                 )
                 continue
 
+            asset_id = trade.asset_id
+
             current_quantity = projected_holdings.get(
-                trade.asset_id, 0.0
+                asset_id,
+                0.0
             )
 
             if trade.action == "BUY":
 
                 if trade_value > projected_cash:
                     reasons.append(
-                        f"Insufficient cash for {trade.asset_id}."
+                        f"Insufficient cash for {asset_id}."
                     )
                     continue
 
                 projected_cash -= trade_value
 
-                projected_holdings[trade.asset_id] = (
-                    current_quantity + float(trade.quantity)
+                projected_holdings[asset_id] = (
+                    current_quantity + quantity
                 )
 
             else:  # SELL
 
-                if trade.quantity > current_quantity:
+                if quantity > current_quantity:
                     reasons.append(
-                        f"Insufficient holdings for {trade.asset_id}."
+                        f"Insufficient holdings for {asset_id}."
                     )
                     continue
 
                 projected_cash += trade_value
 
                 remaining_quantity = (
-                    current_quantity - float(trade.quantity)
+                    current_quantity - quantity
                 )
 
                 if remaining_quantity == 0:
-                    projected_holdings.pop(trade.asset_id, None)
+                    projected_holdings.pop(asset_id, None)
                 else:
-                    projected_holdings[trade.asset_id] = (
+                    projected_holdings[asset_id] = (
                         remaining_quantity
                     )
 
-            if not math.isfinite(projected_cash):
+            if (
+                not math.isfinite(projected_cash)
+                or projected_cash < 0
+            ):
                 reasons.append(
                     "Projected cash balance is invalid."
+                )
+                break
+
+            if not math.isfinite(
+                projected_holdings.get(asset_id, 0.0)
+            ):
+                reasons.append(
+                    f"Invalid projected quantity for {asset_id}."
                 )
                 break
 
@@ -236,16 +302,21 @@ class ComplianceAgent:
                 "reasons": reasons
             }
 
-        # 6. Calculate projected market value.
+        # 6. Calculate projected market values.
         asset_values = {}
 
         for asset_id, quantity in projected_holdings.items():
 
-            market_value = (
-                quantity * assets[asset_id].current_price
+            market_price = float(
+                assets[asset_id].current_price
             )
 
-            if not math.isfinite(market_value) or market_value < 0:
+            market_value = quantity * market_price
+
+            if (
+                not math.isfinite(market_value)
+                or market_value < 0
+            ):
                 reasons.append(
                     f"Invalid projected value for {asset_id}."
                 )
@@ -259,28 +330,22 @@ class ComplianceAgent:
                 "reasons": reasons
             }
 
-        total_value = projected_cash + sum(asset_values.values())
+        total_asset_value = sum(asset_values.values())
 
-        if not math.isfinite(total_value) or total_value <= 0:
+        total_value = projected_cash + total_asset_value
+
+        if (
+            not math.isfinite(total_value)
+            or total_value <= 0
+        ):
             return {
                 "approved": False,
                 "reasons": [
-                    "Projected portfolio value must be positive."
+                    "Projected portfolio value must be positive and finite."
                 ]
             }
 
-        # 7. Apply the stricter of client and global limits.
-        max_single_asset = min(
-            client.max_single_asset_allocation,
-            MAX_SINGLE_ASSET_EXPOSURE
-        )
-
-        max_equity = min(
-            client.max_equity_allocation,
-            MAX_PORTFOLIO_EQUITY
-        )
-
-        # Check single-asset exposure.
+        # 7. Check single-asset exposure.
         for asset_id, value in asset_values.items():
 
             allocation = value / total_value
@@ -291,7 +356,7 @@ class ComplianceAgent:
                     f"single-asset exposure."
                 )
 
-        # Check total equity exposure.
+        # 8. Check total equity exposure.
         equity_value = sum(
             value
             for asset_id, value in asset_values.items()
@@ -306,6 +371,7 @@ class ComplianceAgent:
                 "or client limit."
             )
 
+        # 9. Return compliance evaluation.
         return {
             "approved": len(reasons) == 0,
             "reasons": reasons,
@@ -313,7 +379,10 @@ class ComplianceAgent:
             "projected_portfolio_value": round(total_value, 2),
             "equity_allocation": round(equity_allocation, 4),
             "asset_allocations": {
-                asset_id: round(value / total_value, 4)
+                asset_id: round(
+                    value / total_value,
+                    4
+                )
                 for asset_id, value in asset_values.items()
             }
         }
