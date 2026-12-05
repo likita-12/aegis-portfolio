@@ -4,22 +4,13 @@ from aegis.models import ClientProfile, TradeProposal, RiskLevel
 
 class PortfolioManagementAgent:
     """
-    Creates proposed trades using client risk limits.
+    Generates proposed BUY trades based on client risk profiles
+    and investment allocation limits.
 
-    This agent only proposes trades.
-    It does not execute them.
+    This agent proposes trades but does not execute them.
     """
 
     def __init__(self):
-        # Each value represents the fraction of client capital
-        # allocated to each asset.
-        #
-        # Asset order:
-        # A001 = Equity
-        # A002 = Bonds
-        # A003 = Gold
-        # A004 = Real Estate
-        # A005 = Money Market
 
         self.allocation_templates = {
             RiskLevel.CONSERVATIVE: {
@@ -29,6 +20,7 @@ class PortfolioManagementAgent:
                 "A004": 0.10,
                 "A005": 0.10
             },
+
             RiskLevel.MODERATE: {
                 "A001": 0.20,
                 "A002": 0.20,
@@ -36,6 +28,7 @@ class PortfolioManagementAgent:
                 "A004": 0.20,
                 "A005": 0.20
             },
+
             RiskLevel.AGGRESSIVE: {
                 "A001": 0.25,
                 "A002": 0.25,
@@ -51,46 +44,78 @@ class PortfolioManagementAgent:
         market_report: dict
     ) -> list[TradeProposal]:
 
-        if not market_report:
+        # 1. Validate market report
+        if not isinstance(market_report, dict) or not market_report:
             raise ValueError("Market report cannot be empty")
 
-        allocations = self.allocation_templates[client.risk_level]
+        allocations = self.allocation_templates.get(
+            client.risk_level
+        )
+
+        if allocations is None:
+            raise ValueError("Invalid client risk level")
 
         proposals = []
 
-        for asset_id, allocation in allocations.items():
+        # 2. Calculate effective allocations
+        for asset_id, template_allocation in allocations.items():
 
+            # 3. Validate asset data
             if asset_id not in market_report:
                 raise ValueError(
-                    f"Market data missing for asset {asset_id}"
+                    f"Market data missing for {asset_id}"
                 )
 
-            current_price = market_report[asset_id]["latest_price"]
+            asset_data = market_report[asset_id]
 
-            if current_price <= 0:
+            if not isinstance(asset_data, dict):
                 raise ValueError(
-                    f"Invalid price for asset {asset_id}"
+                    f"Invalid market data for {asset_id}"
                 )
 
-            # Check individual asset allocation limit.
-            if allocation > client.max_single_asset_allocation:
+            if "latest_price" not in asset_data:
                 raise ValueError(
-                    f"Allocation limit exceeded for {asset_id}"
+                    f"Latest price missing for {asset_id}"
                 )
 
-            # Check equity allocation limit.
+            current_price = asset_data["latest_price"]
+
+            if (
+                isinstance(current_price, bool)
+                or not isinstance(current_price, (int, float))
+                or current_price <= 0
+            ):
+                raise ValueError(
+                    f"Invalid price for {asset_id}"
+                )
+
+            # 4. Apply single asset allocation limit
+            allocation = min(
+                template_allocation,
+                client.max_single_asset_allocation
+            )
+
+            # 5. Apply equity allocation limit
             if asset_id == "A001":
-                if allocation > client.max_equity_allocation:
-                    raise ValueError(
-                        "Equity allocation limit exceeded"
-                    )
+                allocation = min(
+                    allocation,
+                    client.max_equity_allocation
+                )
 
+            # 6. Calculate investment value
             investment_value = (
                 client.investment_amount * allocation
             )
 
+            # 7. Calculate quantity
             quantity = investment_value / current_price
 
+            if quantity <= 0:
+                raise ValueError(
+                    f"Invalid quantity for {asset_id}"
+                )
+
+            # 8. Create trade proposal
             proposal = TradeProposal(
                 client_id=client.client_id,
                 asset_id=asset_id,
