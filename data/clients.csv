@@ -1,0 +1,51 @@
+client_id,name,age,risk_level,investment_amount,investment_goal,investment_horizon_years,max_equity_allocation,max_single_asset_allocation
+C001,Client 001,28,conservative,3914989.0,Stable income,5,0.3,0.1
+C002,Client 002,42,moderate,2278473.0,Retirement planning,10,0.6,0.2
+C003,Client 003,28,aggressive,3547367.0,Long-term growth,15,0.8,0.25
+C004,Client 004,28,conservative,2727099.0,Retirement planning,5,0.3,0.1
+C005,Client 005,55,moderate,3853471.0,Retirement planning,10,0.6,0.2
+C006,Client 006,57,aggressive,2663488.0,Long-term growth,15,0.8,0.25
+C007,Client 007,59,conservative,2361852.0,Stable income,5,0.3,0.1
+C008,Client 008,40,moderate,1076238.0,Retirement planning,10,0.6,0.2
+C009,Client 009,57,aggressive,3290553.0,Wealth creation,15,0.8,0.25
+C010,Client 010,58,conservative,2818060.0,Stable income,5,0.3,0.1
+C011,Client 011,43,moderate,1290746.0,Balanced growth,10,0.6,0.2
+C012,Client 012,47,aggressive,4461872.0,Long-term growth,15,0.8,0.25
+C013,Client 013,60,conservative,4172630.0,Capital preservation,5,0.3,0.1
+C014,Client 014,50,moderate,993099.0,Retirement planning,10,0.6,0.2
+C015,Client 015,53,aggressive,526016.0,Capital appreciation,15,0.8,0.25
+C016,Client 016,43,conservative,4486982.0,Retirement planning,5,0.3,0.1
+C017,Client 017,56,moderate,3847518.0,Balanced growth,10,0.6,0.2
+C018,Client 018,39,aggressive,2440261.0,Wealth creation,15,0.8,0.25
+C019,Client 019,26,conservative,2823534.0,Capital preservation,5,0.3,0.1
+C020,Client 020,55,moderate,3478635.0,Retirement planning,10,0.6,0.2
+C021,Client 021,55,aggressive,1959885.0,Capital appreciation,15,0.8,0.25
+C022,Client 022,41,conservative,1763962.0,Retirement planning,5,0.3,0.1
+C023,Client 023,40,moderate,566447.0,Long-term wealth creation,10,0.6,0.2
+C024,Client 024,57,aggressive,1109462.0,Wealth creation,15,0.8,0.25
+C025,Client 025,30,conservative,3495096.0,Stable income,5,0.3,0.1
+C026,Client 026,38,moderate,1289165.0,Long-term wealth creation,10,0.6,0.2
+C027,Client 027,52,aggressive,4713470.0,Wealth creation,15,0.8,0.25
+C028,Client 028,31,conservative,4196856.0,Stable income,5,0.3,0.1
+C029,Client 029,53,moderate,666687.0,Balanced growth,10,0.6,0.2
+C030,Client 030,56,aggressive,4194847.0,Wealth creation,15,0.8,0.25
+C031,Client 031,57,conservative,4240121.0,Stable income,5,0.3,0.1
+C032,Client 032,61,moderate,1583975.0,Balanced growth,10,0.6,0.2
+C033,Client 033,52,aggressive,3256457.0,Long-term growth,15,0.8,0.25
+C034,Client 034,59,conservative,1159559.0,Retirement planning,5,0.3,0.1
+C035,Client 035,25,moderate,4024845.0,Retirement planning,10,0.6,0.2
+C036,Client 036,56,aggressive,3391284.0,Wealth creation,15,0.8,0.25
+C037,Client 037,53,conservative,1530184.0,Retirement planning,5,0.3,0.1
+C038,Client 038,47,moderate,2402796.0,Long-term wealth creation,10,0.6,0.2
+C039,Client 039,48,aggressive,378859.0,Long-term growth,15,0.8,0.25
+C040,Client 040,35,conservative,749744.0,Stable income,5,0.3,0.1
+C041,Client 041,52,moderate,3341259.0,Long-term wealth creation,10,0.6,0.2
+C042,Client 042,60,aggressive,2913133.0,Long-term growth,15,0.8,0.25
+C043,Client 043,56,conservative,2958083.0,Stable income,5,0.3,0.1
+C044,Client 044,48,moderate,2857181.0,Balanced growth,10,0.6,0.2
+C045,Client 045,47,aggressive,4015581.0,Long-term growth,15,0.8,0.25
+C046,Client 046,49,conservative,347925.0,Stable income,5,0.3,0.1
+C047,Client 047,42,moderate,4917145.0,Balanced growth,10,0.6,0.2
+C048,Client 048,36,aggressive,2160937.0,Capital appreciation,15,0.8,0.25
+C049,Client 049,59,conservative,366526.0,Capital preservation,5,0.3,0.1
+C050,Client 050,58,moderate,479853.0,Retirement planning,10,0.6,0.2
