@@ -1,75 +1,50 @@
-# Problem 5 – Autonomous Portfolio Management System
+# Problem 5 – Aegis Autonomous Portfolio Management System
 
 **Candidate Name:** Likita Reddy  
-**Institution & Roll Identifier:** VIT-AP University | [Enter Roll Number]  
-**GitHub Repository Link:** https://github.com/likita-12/aegis-portfolio  
-**Target Commit Hash:** [Enter Final Commit SHA]
+**Institution:** VIT-AP University  
+**GitHub Repository:** https://github.com/likita-12/aegis-portfolio  
+**Target Implementation Commit:** babf14c6046fa217f8bda6262156caddbcadbc3f
 
 ## 1. Problem Definition
 
-The objective is to develop a multi-agent portfolio management system that manages 50 distinct simulated client accounts over a two-year horizon while enforcing client-specific investment constraints and global compliance limits.
+Develop an autonomous multi-agent portfolio management system to manage 50 distinct client portfolios over a simulated two-year investment horizon while enforcing risk limits and compliance constraints.
 
-## 2. Solution Approach with Use Case
+## 2. Solution and Use Case
 
-The system generates client profiles across conservative, moderate, and aggressive risk categories. It simulates market prices and returns for five assets over 24 months.
+Aegis generates client profiles, simulates market data, initializes portfolios, optimizes asset allocations, evaluates proposed trades, and executes approved rebalancing decisions. It supports different client risk profiles and produces portfolio, trade, and execution reports.
 
-For each client, the optimizer calculates target allocations. The portfolio agent generates initial investment and monthly rebalancing proposals. Risk and compliance agents independently evaluate each proposal. The execution agent processes trades only when both approval checks succeed.
+## 3. User Interface
 
-The workflow records portfolio values, executed trades, and rejection diagnostics for analysis.
+The application provides a command-line interface. It displays simulation progress, client execution statistics, financial summaries, and the locations of generated CSV reports. No graphical user interface is implemented.
 
-## 3. User Interface Design
+## 4. Architecture and Technical Approach
 
-The current implementation uses a command-line interface. It displays simulation progress, monthly execution results, financial summaries, and output file locations. No graphical dashboard is included.
+The modular Python implementation includes client management, market simulation, portfolio optimization, portfolio management, risk assessment, compliance validation, trade execution, and workflow orchestration agents.
 
-## 4. System Architecture & Technical Approach
+NumPy and Pandas support numerical calculations and data processing. Pydantic provides structured data models. The optimizer uses mean-variance portfolio optimization with risk-profile-based parameters. Proposed trades pass through risk and compliance validation before execution.
 
-The system uses modular Python agents coordinated by a portfolio workflow.
+## 5. Invariants, Concurrency, and Edge Conditions
 
-Pydantic models represent clients, assets, holdings, portfolios, and trade proposals. NumPy supports numerical calculations, while Pandas handles market returns, historical data, and result reporting.
+Risk and compliance checks validate proposed trades, client-specific limits, global exposure limits, available cash, asset holdings, quantities, and prices. Execution uses temporary portfolio state so rejected proposals do not partially update holdings. The workflow requires both risk and compliance approval.
 
-The optimization agent uses mean-variance optimization. It estimates annualized expected returns and covariance, applies risk-aversion parameters, and projects allocations onto client-specific and global investment constraints.
+The current simulation processes clients sequentially; concurrent execution is not implemented. Automated tests cover core behavior and integration scenarios.
 
-The market simulator generates 504 trading days across five assets. Risk and compliance agents independently validate proposed portfolio states. The execution agent uses temporary portfolio state and commits changes only after successful validation.
+## 6. Empirical Benchmarks and Performance Metrics
 
-## 5. Invariants, Concurrency & Edge Conditions
+The deterministic benchmark uses 50 clients, 5 assets, 24 months, and 504 trading days with random seed 42. The simulation ran in **6.27 seconds**, measured using Python's performance timer around the end-to-end execution command. The automated test suite passed **81 tests in 3.66 seconds**.
 
-The implementation checks client ownership, valid trade actions, positive finite prices and quantities, available cash, available holdings, single-asset exposure, and equity allocation limits.
+Initial simulated capital was ₹128,084,207.00 and final portfolio value was ₹130,669,635.37, giving a simulated return of 2.02%. The system completed 50 initial allocations and 1,200 monthly rebalancing executions, recording 4,583 trades and zero rejected executions in this run.
 
-Risk and compliance approvals are both required before execution. The execution workflow avoids partial portfolio updates when a trade batch fails.
+The benchmark uses synthetic simulated market data, not live market data. The execution environment was Windows with a Python virtual environment; exact CPU and memory specifications were not recorded. Software dependencies are pinned in requirements.txt.
 
-The current simulation processes clients sequentially; parallel execution is not implemented.
+## 7. Trade-Off Analysis and Scalability Limits
 
-The automated suite contains 81 passing tests, including unit and integration tests.
+Mean-variance optimization provides an interpretable allocation method but depends on estimated returns and covariance. Synthetic market data improves reproducibility but cannot represent all real market conditions.
 
-## 6. Empirical Benchmarks & Performance Metrics
-
-Verified local simulation environment: Python 3.12.10, NumPy 2.2.6, Pandas 2.2.3, and Pydantic 2.11.5 on Windows.
-
-Simulation results:
-
-- Clients processed: 50
-- Simulation period: 24 months
-- Trading days: 504
-- Assets: 5
-- Initial capital: ₹128,084,207.00
-- Final portfolio value: ₹130,669,635.37
-- Overall simulated return: 2.02%
-- Successful initial allocations: 50
-- Successful monthly rebalancing executions: 1,200
-- Rejected executions: 0
-- Recorded executed trades: 4,583
-- Automated tests: 81 passed
-
-The return is specific to the configured synthetic market simulation and is not evidence of expected real-world returns. Runtime and throughput benchmarks have not yet been independently measured.
-
-## 7. Trade-Off Analysis & Scalability Limits
-
-The modular agent architecture separates optimization, risk assessment, compliance, and execution, improving maintainability and auditability.
-
-The current implementation uses in-memory portfolio state and sequential client processing. At ten times the client workload, optimization and repeated historical calculations may become bottlenecks. Potential improvements include vectorized batch calculations, cached market statistics, persistent transactional storage, and controlled parallel processing with isolated client state.
+At 10x scale, repeated optimization and sequential client processing may increase runtime. Parallel processing, caching, persistent storage, and more efficient optimization methods are potential improvements. Parallel execution would require additional safeguards against concurrent portfolio updates.
 
 ## 8. AI Assistance Audit Log
 
-ChatGPT was used as an AI development assistant for code review, debugging suggestions, test interpretation, and documentation.
+ChatGPT was used for code review, debugging suggestions, test planning, and documentation. Suggestions were independently checked against the source code and test results.
 
-One AI-generated diagnosis incorrectly suspected inconsistent market prices between the asset map and market report. Inspection of the simulation code showed that both values were derived from the same market price. The diagnosis was rejected after checking the implementation. Further investigation identified rebalancing tolerance and exposure-restoration behavior as relevant issues. The portfolio logic was corrected and then verified with the automated test suite and a complete simulation run.
+One AI-generated assumption suggested that inconsistent market prices between asset data and the market report could explain trade rejections. Inspection showed both values were derived from the same latest market price in the simulation, disproving that assumption. The diagnosis was corrected, and investigation focused instead on portfolio rebalancing tolerances and exposure-limit restoration. The revised implementation passed all 81 automated tests.
